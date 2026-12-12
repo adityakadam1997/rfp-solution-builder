@@ -90,6 +90,59 @@ async function check(){
  assert.equal(run("rows.length"),7);
  assert.equal(run("bid().open"),0);
  console.log("PASS   Simulated Live packets, correction, negative phrase and split confirmation");
+ // No external requests. This fake socket returns only the selected protocol event.
+ const sample="example-test-credential-only";
+ const events=[];
+ let reply;
+ context.AbortSignal=AbortSignal;
+ context.AbortController=AbortController;
+ context.WebSocket=class {
+   constructor(url){assert.ok(url.startsWith("wss://generativelanguage.googleapis.com/"));queueMicrotask(()=>this.onopen?.());}
+   send(s){events.push(JSON.parse(s));queueMicrotask(()=>{
+     if(reply.close)this.onclose?.({code:reply.close,reason:reply.reason});
+     else this.onmessage?.({data:JSON.stringify(reply)});
+   });}
+   close(){}
+ };
+ const lookup=[];
+ context.fetch=async(url,opts)=>{
+   lookup.push(url);assert.equal(opts.headers["x-goog-api-key"],sample);
+   return {ok:true,json:async()=>({models:[
+     {name:"models/gemini-example-live",supportedGenerationMethods:["bidiGenerateContent"]},
+     {name:"models/gemini-example-text",supportedGenerationMethods:["generateContent"]}
+   ]})};
+ };
+ const el=name=>document.querySelector("#"+name);
+ el("connect").reportValidity=()=>true;
+ el("key").value=sample;
+ reply={setupComplete:{}};
+ await run("checkConnection()");
+ assert.equal(el("checkResult").dataset.kind,"ok");
+ assert.equal(events.length,1);
+ assert.equal(events[0].setup.tools[0].functionDeclarations.length,6);
+ assert.equal(events[0].setup.generationConfig.responseModalities[0],"AUDIO");
+ assert.equal(lookup.length,1);assert.ok(!lookup[0].includes(sample));
+ for(const [event,expected] of [
+   [{error:{code:400,message:"API key not valid "+sample}},/credential/],
+   [{error:{code:403,message:"SERVICE_DISABLED"}},/disabled/],
+   [{error:{code:404,message:"NOT_FOUND"}},/Live model/],
+   [{close:1008,reason:"Quota exceeded "+sample},/usage limit/],
+   [{close:1006,reason:""},/WebSockets/],
+   [{close:1011,reason:sample},/1011/]
+ ]){
+   reply=event;await run("checkConnection()");
+   assert.match(el("checkResult").textContent,expected);
+   assert.ok(!el("checkResult").textContent.includes(sample));
+   assert.equal(el("alternatives").querySelectorAll("button").length,1);
+ }
+ const requests=lookup.length;
+ el("key").value="auth_tokens/single-use";
+ await run("checkConnection()");
+ assert.equal(lookup.length,requests);
+ assert.equal(events.length,7);
+ el("setup").onclose();
+ assert.equal(el("key").value,"");
+ console.log("PASS   Live setup probe, redaction, model filtering, failure categories and token guard");
  console.log("Tool fixtures only. Live speech requires a credential.");
 }
 check().catch(e=>{console.error(e);process.exitCode=1});
