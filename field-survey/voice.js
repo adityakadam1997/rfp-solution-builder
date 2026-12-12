@@ -148,16 +148,18 @@ function connectionIssue(code,reason="",stage="setup") {
   let advice;
   if(/api.key.invalid|api key not valid|invalid api key|api key expired|key was reported|key.*leaked|unauthenticated|invalid authentication/.test(msg)||code===401)
     advice="Google rejected the credential. Copy a current Gemini API key from AI Studio or use a fresh token.";
-  else if(/service_disabled|api has not been used|api.*disabled/.test(msg))
-    advice="The Gemini API is disabled for this key’s project. Check the Generative Language API in Google Cloud.";
-  else if(/referer|referrer|origin.*block|api_key_.*blocked|restriction/.test(msg))
-    advice="The key’s restrictions blocked this request. Review this site’s origin and Gemini API permissions in Google Cloud.";
-  else if(/user location|unsupported region|location is not supported/.test(msg))
-    advice="Google reported a location restriction. Check Gemini API availability for your region.";
-  else if(/billing|prepay|credit balance/.test(msg))
-    advice="Google reported a billing issue. Check the key’s project in AI Studio before spending.";
+  else if(/billing[_ ]disabled|billing (?:is |has been )?(?:required|disabled|not enabled)|enable billing|billing account.*(?:suspended|closed|inactive)|prepay|insufficient credit|credit balance|payment required/.test(msg))
+    advice="Google indicated a billing requirement. Check the key’s project and billing status in AI Studio before spending.";
   else if(code===429||/quota|resource.exhausted|rate.limit|too many|concurrent/.test(msg))
     advice="Google reported a usage limit. End other sessions and check this model’s limits in AI Studio before retrying.";
+  else if(/service_disabled|api has not been used|api.*disabled/.test(msg))
+    advice="The Gemini API is disabled for this key’s project. Check the Generative Language API in Google Cloud.";
+  else if(/user location|unsupported region|location is not supported/.test(msg))
+    advice="Google reported a location restriction. Check Gemini API availability for your region.";
+  else if(/referer|referrer|origin.*block|api_key_.*blocked|restriction/.test(msg))
+    advice="The key’s restrictions blocked this request. Review this site’s origin and Gemini API permissions in Google Cloud.";
+  else if(/billing/.test(msg))
+    advice="Google mentioned billing without a specific cause. Check this model’s rate limits and project status in AI Studio before spending.";
   else if(/expired|invalid token|auth.token|token.*used/.test(msg))
     advice="The session token may have expired or been used. Start with a new short-lived token.";
   else if(code===404||/model.*(not found|not supported|does not exist|unavailable|not available)|not_found/.test(msg))
@@ -196,7 +198,14 @@ function eligibleModels(models){
   return [...new Set(models.filter(m=>Array.isArray(m.supportedGenerationMethods)&&
     m.supportedGenerationMethods.some(method=>/^bidiGenerateContent$/i.test(method)))
     .map(m=>String(m.name).replace(/^models\//,""))
-    .filter(id=>/^gemini-[a-z0-9._-]+$/i.test(id) && !/translat|image|robotics/i.test(id)))];
+    .filter(id=>/^gemini-[a-z0-9._-]+$/i.test(id) && !/translat|transcri|image|robotics/i.test(id)))]
+    .sort((a,b)=>modelRank(a)-modelRank(b));
+}
+function modelRank(id){
+  if(id==="gemini-2.5-flash-native-audio-latest")return 0;
+  if(/-live$/.test(id)&&!id.includes("preview"))return 1;
+  if(/-preview-\d{2}-\d{4}$/.test(id))return 3;
+  return 2;
 }
 function invalidCredential(key){
   if(/^\d+$/.test(key)||key==="rfp-solution-builder"||key.length<15||/\s/.test(key))
@@ -262,6 +271,7 @@ async function checkConnection(){
   if(pendingCheck||!$("#connect").reportValidity())return;
   clearCheck();
   const key=$("#key").value.trim(),model=$("#model").value.trim();
+  if(!model.startsWith("gemini-")||model===key)return checkStatus("Use a Gemini model ID in the model field.","error");
   if(invalidCredential(key))return checkStatus(invalidCredential(key),"error");
   if(key.startsWith("auth_tokens/"))return checkStatus("This check would consume a single-use token. Use Start microphone directly.");
   const controller=new AbortController();
@@ -283,8 +293,18 @@ async function checkConnection(){
     checkStatus("Opening a test session with Google. Microphone is off…");
     const result=await testSocket(key,model,controller.signal);
     if(!active())return;
-    if(!result.ok)suggestModels(ids,model);
-    checkStatus(result.message+(!result.ok&&hint?" "+hint:""),result.ok?"ok":"error");
+    if(!result.ok){
+      suggestModels(ids,model);
+      const links=document.createElement("p");
+      for(const [title,path] of [["Rate limits","rate-limit"],["Project status","projects"]]){
+        const anchor=document.createElement("a");
+        anchor.textContent=title;anchor.href="https://aistudio.google.com/"+path;
+        anchor.target="_blank";anchor.rel="noopener noreferrer";
+        links.append(anchor,"  ");
+      }
+      $("#alternatives").append(links);
+    }
+    checkStatus((result.ok?"":model+" · ")+result.message+(!result.ok&&hint?" "+hint:""),result.ok?"ok":"error");
   }finally{
     if(active()){pendingCheck=null;checking(false);}
   }
