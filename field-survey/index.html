@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>Field Survey • RFP Solution Builder</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="survey.js" defer></script>
-<script src="voice.js" defer></script>
+<script src="voice.js?v=4" defer></script>
 </head>
 <body>
 <header><div class="wrap row">
@@ -73,10 +73,14 @@
 </main>
 <dialog id="setup"><form id="connect">
   <h2>Connect Gemini Live</h2>
-  <p>Use your own Gemini API key or a short-lived token. Audio goes directly to Google. Confirmed demo counts go to the survey database. API usage may incur charges.</p>
+  <p>Use a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Gemini API key</a> or a short-lived token. Credentials and audio go directly to Google. Confirmed counts go to the survey database. Charges may apply.</p>
   <label for="key">Session credential</label><input id="key" required type="password" autocomplete="off" placeholder="Gemini API key or auth_tokens/…">
-  <label for="model">Live model ID</label><input id="model" required pattern="[a-zA-Z0-9._-]+" value="gemini-4-live">
+  <label for="model">Live model ID</label><input id="model" required pattern="[a-zA-Z0-9._\-]+" value="gemini-4-live" list="liveModels" autocomplete="off">
+  <datalist id="liveModels"></datalist>
+  <button type="button" id="checkLive">Check connection</button>
+  <div id="checkResult" role="status" aria-live="polite">Tests the Live session without opening your microphone. For a single-use token, start the microphone directly.</div>
+  <div id="alternatives"></div>
   <p>Try “What does rack A12 need?” Then say “I found two free ports.” Wait for the readback. Say “Confirm survey” to save, then “What is the bid impact?”</p>
-  <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Start microphone</button></div>
+  <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary" id="startLive">Start microphone</button></div>
 </form></dialog>
 </body></html>
