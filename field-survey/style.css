@@ -1,0 +1,90 @@
+* {box-sizing:border-box}
+:root {font-family:Inter,Arial,sans-serif;color:#142641;background:#f4f7fa;--teal:#006f65;--line:#dbe4eb}
+body,h1,h2,h3,p {margin:0}
+.wrap {width:min(1080px,92%);margin:auto}
+.row,.brand,nav,.step,.meter,.numbers {display:flex;align-items:center;gap:14px}
+.row {justify-content:space-between}
+header {background:white;border-bottom:1px solid var(--line)}
+header .row {height:72px}
+.brand {font-size:19px;font-weight:700;letter-spacing:-.5px}
+.logo {display:flex;align-items:center;justify-content:center;gap:3px;background:#063c42;border-radius:10px;width:36px;height:36px}
+.logo i {background:#79f0d0;width:4px;height:12px;border-radius:5px}
+.logo i:nth-child(2) {height:24px}
+.logo i:last-child {height:17px}
+a {color:var(--teal);font-weight:600;text-decoration:none;font-size:15px}
+.intro {margin:36px 0 24px}
+small {font:600 13px monospace;color:var(--teal);letter-spacing:1px}
+h1 {font-size:clamp(32px,4vw,44px);letter-spacing:-1.8px;margin-top:6px}
+.progress {font-size:14px;text-align:right}
+progress {accent-color:var(--teal);display:block;width:156px;height:10px;margin-top:8px}
+button,input {font:inherit;color:inherit;border-radius:10px;border:1px solid #c9d6dd;background:white;padding:12px 18px;min-height:44px}
+button {font-weight:600;cursor:pointer;font-size:15px}
+button:hover,a:hover {filter:brightness(.93)}
+button:disabled {opacity:.55;cursor:default}
+button[aria-pressed=true] {color:white;background:#173654;border-color:#173654}
+nav {gap:8px}
+.panel,.log {border-radius:18px;background:white;border:1px solid var(--line);overflow:hidden}
+.panel {display:grid;grid-template-columns:1fr 1fr;margin-top:14px;box-shadow:0 6px 22px #15364f09}
+.evidence,.action {padding:32px}
+.evidence {color:#fff;background:radial-gradient(ellipse at right bottom,#10545c,transparent 80%),#112c46}
+.evidence small {color:#8ae4d6;white-space:pre}
+#tag {font-size:14px;color:white;border:1px solid #ffffff51;padding:6px 12px;border-radius:24px}
+h2 {font-size:30px;letter-spacing:-.8px;margin:25px 0 8px}
+h3 {font-size:21px;letter-spacing:-.5px}
+p {line-height:1.5}
+#quote {color:#d2e1ec}
+.meter {margin:32px 0 24px;gap:10px}
+.meter i {height:14px;border:1px dashed #93b3bc;flex:1;border-radius:4px}
+.meter .present {background:#6ce3c2;border:0}
+.meter .missing {background:repeating-linear-gradient(120deg,#fac990,#fac990 5px,#d49c65 5px,#d49c65 8px);border:0}
+.numbers {color:#c5d9e4;font-size:15px}
+.numbers div {flex:1}
+strong {display:block;color:white;font-size:32px;margin-top:7px}
+#voice {color:#00675f;background:#ebf9f6;border-color:#cae9df;padding:10px 14px}
+.mic {font-weight:bold;margin-right:5px}
+#voiceStatus,#error {font-size:14px;margin-top:9px;color:var(--teal)}
+#error {color:#a63823}
+label {display:block;margin:22px 0 10px;line-height:1.45}
+.step {gap:8px}
+.step button {font-size:23px;width:58px}
+input {width:100%;min-width:0}
+#count {text-align:center;font-size:24px;font-weight:bold;appearance:textfield}
+#count::-webkit-inner-spin-button {appearance:none}
+.primary {background:var(--teal);border:0;color:white;padding:15px 24px}
+#form .primary {width:100%;margin-top:18px}
+#review p,#result {font-size:19px;margin:28px 0}
+#review .primary {flex:1}
+.history {margin:30px 0 12px}
+.log {overflow:auto;border-radius:14px}
+table {border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}
+td,th {padding:17px 20px;font-size:15px;border-bottom:1px solid var(--line)}
+th {font-size:14px;color:#53657a;background:#f9fbfd}
+.issue {color:#9b4600;font-weight:600}
+.ok {color:var(--teal);font-weight:600}
+.empty,footer {padding:26px 0;color:#627489;text-align:center;font-size:15px}
+footer {font-size:14px}
+dialog {color:inherit;border:0;border-radius:18px;padding:30px;width:min(480px,95%)}
+dialog::backdrop {background:#0c233c99}
+dialog h2 {margin-top:0}
+dialog p {margin:16px 0}
+video {width:100%;border-radius:12px;background:#122c44;max-height:78vh}
+@media(max-width:860px){
+  .panel {grid-template-columns:1fr}
+  .action,.evidence {padding:22px}
+  .intro {margin:22px 0 14px}
+  .meter {margin:16px 0}
+  h2 {margin-top:16px;font-size:25px}
+  .brand {font-size:16px;gap:7px}
+  header a {font-size:13px}
+  .progress,small,#tag {font-size:12px}
+  progress {width:90px}
+  h3 {font-size:18px}
+  #voice {font-size:14px;padding:9px}
+  .mic {display:none}
+  nav button {flex:1;padding:10px}
+  .row {gap:6px}
+  header .row {height:58px}
+  label {margin:14px 0 8px}
+  td,th {padding:12px}
+}
+@media(max-width:390px){.logo{display:none}.evidence,.action{padding:16px}#tag{padding:5px}.brand{font-size:15px}}
