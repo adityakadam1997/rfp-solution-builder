@@ -91,7 +91,7 @@ async function runTool(session,call) {
 async function receive(session,data) {
   const packet = JSON.parse(typeof data === "string" ? data : await data.text());
   if (live !== session) return;
-  if (packet.error) return stop("Gemini rejected the session. Check model access, credential and quota.");
+  if (packet.error) return stop(issueForPacket(packet.error,session.connected?"audio":"setup"));
   if (packet.setupComplete) {
     clearTimeout(session.timeout);
     session.connected = true;
@@ -141,6 +141,157 @@ async function receive(session,data) {
   }
 }
 
+// Whitelist useful diagnoses. Never print provider text, the request URL or a credential.
+function connectionIssue(code,reason="",stage="setup") {
+  const label="Live "+stage+" · "+(Number.isInteger(code)&&code>0 ? code : "no code")+" · ";
+  const msg=String(reason).toLowerCase();
+  let advice;
+  if(/api.key.invalid|api key not valid|invalid api key|api key expired|key was reported|key.*leaked|unauthenticated|invalid authentication/.test(msg)||code===401)
+    advice="Google rejected the credential. Copy a current Gemini API key from AI Studio or use a fresh token.";
+  else if(/service_disabled|api has not been used|api.*disabled/.test(msg))
+    advice="The Gemini API is disabled for this key’s project. Check the Generative Language API in Google Cloud.";
+  else if(/referer|referrer|origin.*block|api_key_.*blocked|restriction/.test(msg))
+    advice="The key’s restrictions blocked this request. Review this site’s origin and Gemini API permissions in Google Cloud.";
+  else if(/user location|unsupported region|location is not supported/.test(msg))
+    advice="Google reported a location restriction. Check Gemini API availability for your region.";
+  else if(/billing|prepay|credit balance/.test(msg))
+    advice="Google reported a billing issue. Check the key’s project in AI Studio before spending.";
+  else if(code===429||/quota|resource.exhausted|rate.limit|too many|concurrent/.test(msg))
+    advice="Google reported a usage limit. End other sessions and check this model’s limits in AI Studio before retrying.";
+  else if(/expired|invalid token|auth.token|token.*used/.test(msg))
+    advice="The session token may have expired or been used. Start with a new short-lived token.";
+  else if(code===404||/model.*(not found|not supported|does not exist|unavailable|not available)|not_found/.test(msg))
+    advice="Google could not open this Live model. Check connection to see the Live models listed for your key.";
+  else if(code===403||/permission.denied|forbidden|access denied|not authorized/.test(msg))
+    advice="Google denied access. Verify the key’s project, model access and API restrictions in AI Studio.";
+  else if(code===1006)
+    advice="The connection ended without a server reason. Check the connection again. If it repeats, test Gemini Live in AI Studio and check that your network allows WebSockets.";
+  else if(code===1007||code===400||/invalid.argument|invalid json|malformed/.test(msg))
+    advice="Google rejected the session settings. Check the Live model name and supported audio and tools.";
+  else if(code===1008)
+    advice="Google declined the session without a specific cause. Check the API key, model and access in AI Studio.";
+  else if(code===1011||code===1013||code>=500&&code<600)
+    advice="The service could not finish the session. Wait briefly and try again.";
+  else advice="Session closed. Run Check connection with a Gemini API key to test setup.";
+  return label+advice;
+}
+function issueForPacket(error,stage){
+  const details=Array.isArray(error.details)?error.details.map(x=>x?.reason).join(" "):"";
+  return connectionIssue(Number(error.code),[error.status,error.message,details].join(" "),stage);
+}
+function setupMessage(model){
+  return {setup:{
+    model:"models/"+model,
+    generationConfig:{responseModalities:["AUDIO"]},
+    inputAudioTranscription:{},outputAudioTranscription:{},
+    systemInstruction:{parts:[{text:instruction+" Currently selected rack: "+selected}]},
+    tools:[{functionDeclarations:actions}]
+  }};
+}
+function openLiveSocket(key){
+  const base="wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+  return new WebSocket(base+(key.startsWith("auth_tokens/")?"Constrained?access_token=":"?key=")+encodeURIComponent(key));
+}
+function eligibleModels(models){
+  return [...new Set(models.filter(m=>Array.isArray(m.supportedGenerationMethods)&&
+    m.supportedGenerationMethods.some(method=>/^bidiGenerateContent$/i.test(method)))
+    .map(m=>String(m.name).replace(/^models\//,""))
+    .filter(id=>/^gemini-[a-z0-9._-]+$/i.test(id) && !/translat|image|robotics/i.test(id)))];
+}
+function invalidCredential(key){
+  if(/^\d+$/.test(key)||key==="rfp-solution-builder"||key.length<15||/\s/.test(key))
+    return "Enter the full Gemini API key from AI Studio. A project ID, project number or coupon cannot start a session.";
+  return "";
+}
+function testSocket(key,model,signal){
+  return new Promise(resolve=>{
+    let ws,done=false;
+    const finish=(ok,message)=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort",cancel);
+      if(ws){ws.onmessage=ws.onclose=ws.onopen=null;ws.close();}
+      resolve({ok,message});
+    };
+    const cancel=()=>finish(false,"Check stopped.");
+    const timer=setTimeout(()=>finish(false,"Live setup timed out. Check your network and try again."),15000);
+    if(signal.aborted)return cancel();
+    signal.addEventListener("abort",cancel,{once:true});
+    try{ws=openLiveSocket(key);}catch{return finish(false,"Browser could not open the Google Live connection.");}
+    ws.onopen=()=>ws.send(JSON.stringify(setupMessage(model)));
+    ws.onclose=e=>finish(false,connectionIssue(e.code,e.reason,"setup"));
+    ws.onmessage=async e=>{
+      try{
+        const data=JSON.parse(typeof e.data==="string"?e.data:await e.data.text());
+        if(data.error)finish(false,issueForPacket(data.error,"setup"));
+        else if(data.setupComplete) finish(true,"Live setup passed for "+model+". Click Start microphone and allow access.");
+      }catch{finish(false,"Could not read Google's setup response.");}
+    };
+  });
+}
+let pendingCheck;
+const helpText=$("#checkResult").textContent;
+function checkStatus(text,kind=""){
+  $("#checkResult").dataset.kind=kind;
+  $("#checkResult").textContent=text;
+}
+function checking(value){
+  for(const name of ["checkLive","startLive","model","key"])$("#"+name).disabled=value;
+}
+function clearCheck(){
+  pendingCheck?.abort();pendingCheck=null;
+  checking(false);checkStatus(helpText);
+  $("#alternatives").replaceChildren();$("#liveModels").replaceChildren();
+}
+function suggestModels(ids,chosen){
+  const list=$("#liveModels");
+  list.replaceChildren();
+  for(const id of ids){
+    const option=document.createElement("option");option.value=id;list.append(option);
+  }
+  const alternatives=ids.filter(id=>id!==chosen);
+  for(const id of alternatives.slice(0,3)){
+    const button=document.createElement("button");
+    button.type="button";button.textContent="Try "+id;
+    button.onclick=()=>{$("#model").value=id;checkConnection();};
+    $("#alternatives").append(button);
+  }
+}
+async function checkConnection(){
+  if(pendingCheck||!$("#connect").reportValidity())return;
+  clearCheck();
+  const key=$("#key").value.trim(),model=$("#model").value.trim();
+  if(invalidCredential(key))return checkStatus(invalidCredential(key),"error");
+  if(key.startsWith("auth_tokens/"))return checkStatus("This check would consume a single-use token. Use Start microphone directly.");
+  const controller=new AbortController();
+  pendingCheck=controller;checking(true);
+  const active=()=>pendingCheck===controller;
+  checkStatus("Checking the models Google lists for this key…");
+  let ids=[],hint="";
+  try{
+    try{
+      const out=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",{
+        headers:{"x-goog-api-key":key},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(7000)]),
+        cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"
+      });
+      const body=await out.json();
+      if(out.ok&&Array.isArray(body.models))ids=eligibleModels(body.models);
+      else if(!out.ok)hint=issueForPacket({...body.error,code:out.status},"model list");
+    }catch{hint="Model lookup was unavailable.";}
+    if(!active())return;
+    checkStatus("Opening a test session with Google. Microphone is off…");
+    const result=await testSocket(key,model,controller.signal);
+    if(!active())return;
+    if(!result.ok)suggestModels(ids,model);
+    checkStatus(result.message+(!result.ok&&hint?" "+hint:""),result.ok?"ok":"error");
+  }finally{
+    if(active()){pendingCheck=null;checking(false);}
+  }
+}
+$("#checkLive").onclick=checkConnection;
+$("#model").oninput=$("#key").oninput=clearCheck;
+
 async function connect(key,model) {
   const audio = new AudioContext({sampleRate:16000});
   const session = {audio,cancelled:new Set(),playing:new Set(),next:0,input:"",output:"",ready:false};
@@ -157,9 +308,8 @@ async function connect(key,model) {
     const mic = new AudioWorkletNode(audio,"microphone");
     audio.createMediaStreamSource(stream).connect(mic);
     mic.connect(audio.destination);
-    const base = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
-    const suffix = key.startsWith("auth_tokens/") ? "Constrained?access_token=" : "?key=";
-    const socket = new WebSocket(base + suffix + encodeURIComponent(key));
+    statusMessage("Opening Gemini Live…");
+    const socket = openLiveSocket(key);
     session.socket = socket;
     session.send = value => {
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value));
@@ -167,21 +317,21 @@ async function connect(key,model) {
     session.timeout = setTimeout(() => {
       if (live === session) stop("Connection timed out. Check access or use manual entry.");
     },15000);
-    socket.onopen = () => session.send({setup:{
-      model:"models/" + model,
-      generationConfig:{responseModalities:["AUDIO"]},
-      inputAudioTranscription:{},outputAudioTranscription:{},
-      systemInstruction:{parts:[{text:instruction + " Currently selected rack: " + selected}]},
-      tools:[{functionDeclarations:actions}]
-    }});
+    socket.onopen = () => {
+      if (live!==session) return;
+      statusMessage("Checking Gemini Live setup…");
+      session.send(setupMessage(model));
+    };
     let queue = Promise.resolve();
     socket.onmessage = event => {
       queue = queue.then(() => receive(session,event.data)).catch(() => {
         if (live === session) stop("Audio session interrupted. Review the survey log before retrying.");
       });
     };
-    socket.onclose = () => {
-      if (live === session) stop("Disconnected. Check Gemini access, model and quota, or enter the count manually.");
+    socket.onclose = event => {
+      queue.finally(()=>{
+        if(live===session)stop(connectionIssue(event.code,event.reason,session.connected?"audio":"setup"));
+      });
     };
     mic.port.onmessage = event => {
       if (session.connected && socket.bufferedAmount < 65536) {
@@ -196,10 +346,12 @@ async function connect(key,model) {
 
 $("#voice").onclick = () => live ? stop() : $("#setup").showModal();
 $("#cancel").onclick = () => $("#setup").close();
-$("#setup").onclose = () => $("#key").value = "";
+$("#setup").onclose = () => {clearCheck();$("#key").value = "";};
 $("#connect").onsubmit = event => {
   event.preventDefault();
+  if(pendingCheck)return;
   const key = $("#key").value.trim();
+  if(invalidCredential(key))return checkStatus(invalidCredential(key),"error");
   $("#key").value = "";
   $("#setup").close();
   if (key) connect(key,$("#model").value.trim());
