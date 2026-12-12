@@ -58,7 +58,7 @@ function refreshLog(){
   $("#open").textContent=open;
   $("#mrc").textContent=items.some(v=>v.cost!==null)?money(subtotal):"—";
   $("#arc").textContent=items.some(v=>v.cost!==null)?money(subtotal*12):"—";
-  $("#gate").textContent=unchecked||open?"Hold for review · "+unchecked+" unchecked · "+open+" shortfalls · "+unmapped+" unpriced":"All four checks passed. Awaiting architect review.";
+  $("#gate").textContent=unchecked||open?"Hold for review · "+unchecked+" unchecked · "+open+(open===1?" shortfall · ":" shortfalls · ")+unmapped+" unpriced":"All four checks passed. Awaiting architect review.";
   $("#design").textContent="Proposed baseline for DC-27: three 32-core hosts at the primary site, four free 10G ports, two independent power feeds and 8 TB usable at the recovery site. "+(open||unchecked?"Capacity is still conditional.":"Field counts support the baseline.");
   for(const v of items){
     const r=v.row;
