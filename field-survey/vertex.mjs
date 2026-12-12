@@ -57,6 +57,8 @@ export function createDemo({project,db,origins,connect=googleSocket}){
   const nonce=randomBytes(24).toString("hex");
   const files=new Map([
     ["/",["text/html",render(project,nonce)]],
+    ["/survey.html",["text/html",render(project,nonce)]],
+    ["/vertex-setup.html",["text/html",read("vertex-setup.html")]],
     ["/style.css",["text/css",read("style.css")]],
     ["/mic.js",["text/javascript",read("mic.js")]],
     ["/voice.js",["text/javascript",read("voice.js")]],
@@ -77,7 +79,7 @@ export function createDemo({project,db,origins,connect=googleSocket}){
         const response=await ledgerRequest(new Request("http://localhost/api/ledger",{method:req.method,headers,body:body||undefined}),db);
         res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text());return;
       }
-      if(path==="/demo.html")return res.writeHead(302,{Location:"https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html"}).end();
+      if(path==="/demo.html")return res.writeHead(302,{Location:"/vertex-setup.html"}).end();
       if(!files.has(path))return res.writeHead(404).end();
       const [type,data]=files.get(path);
       res.writeHead(200,{"Content-Type":type+"; charset=utf-8"}).end(data);
