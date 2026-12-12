@@ -108,7 +108,8 @@ async function check(){
  context.fetch=async(url,opts)=>{
    lookup.push(url);assert.equal(opts.headers["x-goog-api-key"],sample);
    return {ok:true,json:async()=>({models:[
-     {name:"models/gemini-example-live",supportedGenerationMethods:["bidiGenerateContent"]},
+     {name:"models/gemini-3.5-transcribe-live",supportedGenerationMethods:["bidiGenerateContent"]},
+     {name:"models/gemini-2.5-flash-native-audio-latest",supportedGenerationMethods:["bidiGenerateContent"]},
      {name:"models/gemini-example-text",supportedGenerationMethods:["generateContent"]}
    ]})};
  };
@@ -128,18 +129,22 @@ async function check(){
    [{error:{code:404,message:"NOT_FOUND"}},/Live model/],
    [{close:1008,reason:"Quota exceeded "+sample},/usage limit/],
    [{close:1006,reason:""},/WebSockets/],
+   [{close:1011,reason:"You exceeded your current quota, please check your plan and billing details"},/usage limit/],
+   [{close:1011,reason:"Billing is required for this project"},/billing requirement/],
+   [{close:1011,reason:"Check your plan and billing details"},/without a specific cause/],
    [{close:1011,reason:sample},/1011/]
  ]){
    reply=event;await run("checkConnection()");
    assert.match(el("checkResult").textContent,expected);
    assert.ok(!el("checkResult").textContent.includes(sample));
    assert.equal(el("alternatives").querySelectorAll("button").length,1);
+   assert.equal(el("alternatives").querySelector("button").textContent,"Try gemini-2.5-flash-native-audio-latest");
  }
  const requests=lookup.length;
  el("key").value="auth_tokens/single-use";
  await run("checkConnection()");
  assert.equal(lookup.length,requests);
- assert.equal(events.length,7);
+ assert.equal(events.length,10);
  el("setup").onclose();
  assert.equal(el("key").value,"");
  console.log("PASS   Live setup probe, redaction, model filtering, failure categories and token guard");
