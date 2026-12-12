@@ -13,12 +13,18 @@
 <body>
 <header><div class="wrap row">
   <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>RFP Solution Builder</div>
-  <a href="demo.html">▶ &nbsp;Watch demo</a>
+  <a href="demo.html">Watch demo</a>
 </div></header>
 <main class="wrap">
-  <div class="row intro"><div><small>DATA CENTRE &nbsp; / &nbsp; SITE 01</small><h1>Rack survey</h1></div>
-  <div class="progress"><b id="progress"></b><progress max="2" value="0"></progress></div></div>
-  <nav aria-label="Rack selection"><button data-rack="A12">A12 &nbsp; Network</button><button data-rack="R12">R12 &nbsp; Power</button></nav>
+  <div class="row intro"><div><small>RFP INTELLIGENCE LAB &nbsp; / &nbsp; DC-27</small><h1>Private cloud readiness</h1></div>
+  <div class="progress"><b id="progress"></b><progress max="4" value="0"></progress></div></div>
+  <div class="row voicebar"><div><b>Hands-free inspection</b><p id="hint">Ask “What does rack A12 require?”</p></div><button id="voice"><span class="mic" aria-hidden="true">ı▎ı▏ı</span> Gemini Live</button></div>
+  <div id="voiceStatus" role="status" hidden></div>
+  <div id="error" role="alert"></div>
+  <div class="row top"><nav aria-label="Workspace"><button data-tab="field">Field survey</button><button data-tab="bid">Bid pack</button><button data-tab="log">Activity</button></nav><span id="sync" role="status">Connecting…</span></div>
+  <aside id="legacy" hidden></aside>
+  <section id="field">
+  <nav class="racks" aria-label="Rack selection"><button data-rack="A12">A12 · Network</button><button data-rack="R12">R12 · Power</button><button data-rack="C04">C04 · Compute</button><button data-rack="D07">D07 · DR storage</button></nav>
   <section class="panel">
     <div class="evidence">
       <div class="row"><small id="clause"></small><span id="tag">Pending</span></div>
@@ -32,8 +38,8 @@
       </div>
     </div>
     <div class="action">
-      <div class="row"><h3>Field observation</h3><button id="voice"><span class="mic" aria-hidden="true">ı▎ı▏ı</span> Gemini Live</button></div>
-      <div id="voiceStatus" role="status" hidden></div>
+      <h3>Field observation</h3>
+
       <form id="form">
         <label for="count" id="label"></label>
         <div class="step"><button type="button" id="minus" aria-label="Decrease count">−</button><input id="count" type="number" inputmode="numeric" min="0" required step="1" placeholder="0"><button type="button" id="plus" aria-label="Increase count">+</button></div>
@@ -43,20 +49,34 @@
         <p id="summary"></p>
         <div class="row"><button id="edit">Edit</button><button class="primary" id="save">Confirm &amp; save</button></div>
       </div>
-      <div id="receipt" hidden><p id="result"></p><button id="again">Record new count</button></div>
-      <div id="error" role="alert"></div>
+      <div id="receipt" hidden><p id="result"></p><div class="row"><button id="again">Recheck</button><button id="next" class="primary">Next check</button></div></div>
+
     </div>
   </section>
-  <div class="row history"><h3>Survey log</h3><button id="export" disabled>↓ &nbsp; Export CSV</button></div>
-  <div class="log"><table><thead><tr><th>Rack</th><th>Clause</th><th>Observed / required</th><th>Finding</th><th>Work order</th><th>Owner</th></tr></thead><tbody></tbody></table><div class="empty">Confirmed observations will appear here.</div></div>
-  <footer>Sample RFP DC-27 &nbsp; / &nbsp; Records and work orders stay in this browser.</footer>
+
+  <div class="impact"><small>IMPACT ON THE BID</small><p id="impact"></p></div>
+  </section>
+  <section id="bid" hidden>
+    <div class="row history"><h3>Compliance &amp; draft BOQ</h3><button id="boq">Export bid CSV</button></div>
+    <div class="stats"><div>Open work orders<b id="open"></b></div><div>Priced additions per month<b id="mrc"></b></div><div>Priced additions per year<b id="arc"></b></div></div>
+    <p id="gate"></p>
+    <div class="log"><table><thead><tr><th>Clause</th><th>Capacity</th><th>Finding</th><th>Work order</th><th>SKU</th><th>Add qty</th><th>Rate / mo</th><th>Monthly</th></tr></thead><tbody id="matrix"></tbody></table></div>
+    <div class="impact"><small>TECHNICAL RESPONSE &amp; CLARIFICATIONS</small><p id="design"></p><ul id="queries"></ul></div>
+    <p class="note">Sample catalogue v1.0 · Incremental capacity only. Rates are fictional, before tax. Annual cost assumes 12 months. Unpriced items stay outside subtotals. Architect approval is required before quoting.</p>
+  </section>
+  <section id="log" hidden>
+    <div class="row history"><h3>Survey history</h3><button id="export" disabled>Export activity CSV</button></div>
+    <div class="log"><table><thead><tr><th>Revision</th><th>Check</th><th>Count</th><th>Action</th><th>Order</th><th>Team</th><th>Input</th><th>Time (IST)</th></tr></thead><tbody id="events"></tbody></table><div class="empty">Confirmed observations will appear here.</div></div>
+    <p class="note">Each changed observation creates a revision. A passing recheck closes the previous order. Nothing is sent to an external service desk.</p>
+  </section>
+  <footer>Fictional tender · Cloud records linked to this browser · <a href="https://github.com/adityakadam1997/rfp-solution-builder/tree/main/field-survey">Source code</a></footer>
 </main>
 <dialog id="setup"><form id="connect">
   <h2>Connect Gemini Live</h2>
-  <p>Use your own Gemini API key or a short-lived token. Your browser sends audio and the sample survey to Google. API usage may incur charges.</p>
+  <p>Use your own Gemini API key or a short-lived token. Audio goes directly to Google. Confirmed demo counts go to the survey database. API usage may incur charges.</p>
   <label for="key">Session credential</label><input id="key" required type="password" autocomplete="off" placeholder="Gemini API key or auth_tokens/…">
   <label for="model">Live model ID</label><input id="model" required pattern="[a-zA-Z0-9._-]+" value="gemini-4-live">
-  <p>Try “What does rack A12 need?” Then say “I found two free ports.” After the readback, say “Confirm survey” to save.</p>
+  <p>Try “What does rack A12 need?” Then say “I found two free ports.” Wait for the readback. Say “Confirm survey” to save, then “What is the bid impact?”</p>
   <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Start microphone</button></div>
 </form></dialog>
 </body></html>
