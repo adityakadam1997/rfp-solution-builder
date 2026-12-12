@@ -136,3 +136,14 @@ td,th{padding:15px 13px;font-size:14px}
  .log td:before{content:attr(data-label);color:#4a6275;font-weight:400;text-align:left}
  .log td:last-child{border:none}
 }
+
+#setup{width:min(530px,95%);max-height:94dvh;overflow:auto}
+#setup label{margin-top:13px}
+#setup p{margin:12px 0}
+#checkLive{margin:12px 0 7px;width:100%;color:var(--teal);background:#f3faf9}
+#checkResult{line-height:1.45;font-size:14px;color:#41566b}
+#checkResult[data-kind="error"]{color:#922c19}
+#checkResult[data-kind="ok"]{color:#006455;font-weight:600}
+#alternatives button{font-size:14px;overflow-wrap:anywhere;margin-top:7px}
+#setup .row{flex-wrap:wrap}
+@media(max-width:480px){#setup{padding:18px}#setup button{padding:10px}}
