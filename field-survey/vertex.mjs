@@ -62,7 +62,7 @@ export function createDemo({project,db,origins,connect=googleSocket}){
     ["/vertex-setup.html",["text/html",read("vertex-setup.html")]],
     ["/extract.mjs",["text/javascript",read("extract.mjs")]],
     ["/intake.js",["text/javascript",read("intake.js")]],
-    ["/demo.html",["text/html",read("demo.html").replace('src="walkthrough.mp4"','src="https://rfp-field-survey.adityakadam600.chatgpt.site/walkthrough.mp4"')]],
+    ["/demo.html",["text/html",read("demo.html").replace('src="walkthrough.mp4"','src="https://adityakadam1997.github.io/rfp-solution-builder/walkthrough.mp4"')]],
     ["/style.css",["text/css",read("style.css")]],
     ["/mic.js",["text/javascript",read("mic.js")]],
     ["/voice.js",["text/javascript",read("voice.js")]],
