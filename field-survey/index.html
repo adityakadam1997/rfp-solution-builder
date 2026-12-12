@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>Field Survey • RFP Solution Builder</title>
+<link rel="stylesheet" href="style.css">
+<script src="survey.js" defer></script>
+<script src="voice.js" defer></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>RFP Solution Builder</div>
+  <a href="demo.html">▶ &nbsp;Watch demo</a>
+</div></header>
+<main class="wrap">
+  <div class="row intro"><div><small>DATA CENTRE &nbsp; / &nbsp; SITE 01</small><h1>Rack survey</h1></div>
+  <div class="progress"><b id="progress"></b><progress max="2" value="0"></progress></div></div>
+  <nav aria-label="Rack selection"><button data-rack="A12">A12 &nbsp; Network</button><button data-rack="R12">R12 &nbsp; Power</button></nav>
+  <section class="panel">
+    <div class="evidence">
+      <div class="row"><small id="clause"></small><span id="tag">Pending</span></div>
+      <h2 id="title"></h2>
+      <p id="quote"></p>
+      <div class="meter" aria-hidden="true"></div>
+      <div class="numbers">
+        <div>Required<strong id="target"></strong></div>
+        <div>Observed<strong id="observed"></strong></div>
+        <div>Shortfall<strong id="shortfall"></strong></div>
+      </div>
+    </div>
+    <div class="action">
+      <div class="row"><h3>Field observation</h3><button id="voice"><span class="mic" aria-hidden="true">ı▎ı▏ı</span> Gemini Live</button></div>
+      <div id="voiceStatus" role="status" hidden></div>
+      <form id="form">
+        <label for="count" id="label"></label>
+        <div class="step"><button type="button" id="minus" aria-label="Decrease count">−</button><input id="count" type="number" inputmode="numeric" min="0" required step="1" placeholder="0"><button type="button" id="plus" aria-label="Increase count">+</button></div>
+        <button class="primary">Review observation</button>
+      </form>
+      <div id="review" hidden>
+        <p id="summary"></p>
+        <div class="row"><button id="edit">Edit</button><button class="primary" id="save">Confirm &amp; save</button></div>
+      </div>
+      <div id="receipt" hidden><p id="result"></p><button id="again">Record new count</button></div>
+      <div id="error" role="alert"></div>
+    </div>
+  </section>
+  <div class="row history"><h3>Survey log</h3><button id="export" disabled>↓ &nbsp; Export CSV</button></div>
+  <div class="log"><table><thead><tr><th>Rack</th><th>Clause</th><th>Observed / required</th><th>Finding</th><th>Work order</th><th>Owner</th></tr></thead><tbody></tbody></table><div class="empty">Confirmed observations will appear here.</div></div>
+  <footer>Sample RFP DC-27 &nbsp; / &nbsp; Records and work orders stay in this browser.</footer>
+</main>
+<dialog id="setup"><form id="connect">
+  <h2>Connect Gemini Live</h2>
+  <p>Use your own Gemini API key or a short-lived token. Your browser sends audio and the sample survey to Google. API usage may incur charges.</p>
+  <label for="key">Session credential</label><input id="key" required type="password" autocomplete="off" placeholder="Gemini API key or auth_tokens/…">
+  <label for="model">Live model ID</label><input id="model" required pattern="[a-zA-Z0-9._-]+" value="gemini-4-live">
+  <p>Try “What does rack A12 need?” Then say “I found two free ports.” After the readback, say “Confirm survey” to save.</p>
+  <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Start microphone</button></div>
+</form></dialog>
+</body></html>
