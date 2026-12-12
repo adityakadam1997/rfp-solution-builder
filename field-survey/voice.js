@@ -1,6 +1,8 @@
 "use strict";
 const rackField = {type:"STRING",enum:Object.keys(racks)};
 const actions = [
+  {name:"bid_impact",description:"Show saved compliance, open work orders and monthly sample cost. Never use a draft count."},
+  {name:"next_check",description:"Find the next unchecked rack after saving."},
   {name:"read_requirement",description:"Look up the exact RFP clause and last saved count.",
     parameters:{type:"OBJECT",properties:{rack:rackField},required:["rack"]}},
   {name:"review_count",description:"Prepare an observed count for human review. Does not save.",
@@ -10,13 +12,13 @@ const actions = [
 ];
 
 const instruction = `You assist a hands-busy data centre technician with synthetic RFP DC-27.
-Only A12 (network) and R12 (power) are in scope. Use read_requirement before quoting a requirement.
+Use A12 for network, R12 for power, C04 for compute and D07 for usable recovery storage. Use next_check when asked what is next. Use bid_impact for the bid summary. All prices are synthetic INR, excluding unpriced items. Use read_requirement before quoting a requirement.
 Mention its clause. Never invent observations, availability, pricing or ticket IDs.
 When the user states an observed count, call review_count. If ambiguous, ask.
 Read back the rack, count, gap and team in a short sentence. Ask the user to say "Confirm survey" or correct the count.
 Stop and wait. Only call save_survey on a separate explicit confirmation. For corrections call review_count again.
-Call cancel_review for a cancellation. Report success only from a saved tool response, with the exact local work order ID if any.
-Orders are local to this browser. Use concise speech. Answer in the speaker's language, keeping the confirmation phrase in English.`;
+Call cancel_review for a cancellation. Report success only from a saved tool response, with the exact work order ID if any.
+Orders are stored in our demo database. Never claim external dispatch. Use concise speech. Answer in the speaker's language, keeping the confirmation phrase in English.`;
 
 let live;
 const statusLine = $("#voiceStatus");
@@ -46,6 +48,18 @@ function stop(message="Microphone off.") {
 async function runTool(session,call) {
   const args = call.args || {};
   switch (call.name) {
+    case "bid_impact": {
+      const {subtotal,open,unchecked,unmapped,items}=bid();
+      showTab("bid");
+      return {pricedMonthlyINR:subtotal||null,open,unchecked,unmapped,fictional:true,
+        checks:items.map(v=>({rack:v.rack,status:v.status,order:v.row?.order,monthlyINR:v.cost}))};
+    }
+    case "next_check": {
+      if(draft) throw Error("Finish the pending review first.");
+      const next=ids.find(id=>!latest(id));
+      if(!next){showTab("bid");return {complete:true};}
+      selectRack(next);return source(next);
+    }
     case "read_requirement":
       if (!Object.hasOwn(racks,args.rack)) throw Error("Rack outside this RFP.");
       if (!draft) selectRack(args.rack);
@@ -85,7 +99,7 @@ async function receive(session,data) {
     return;
   }
   const content = packet.serverContent;
-  if (content?.interrupted) silence(session);
+  if (content?.interrupted) { silence(session); session.output=""; }
   if (content?.inputTranscription?.text) session.input += content.inputTranscription.text;
   if (content?.outputTranscription?.text) {
     session.output += content.outputTranscription.text;
@@ -111,21 +125,25 @@ async function receive(session,data) {
     session.output = "";
     session.ready = !!session.pending;
   }
+  if (packet.toolCallCancellation) {
+    for (const id of packet.toolCallCancellation.ids||[]) session.cancelled.add(id);
+  }
   if (packet.toolCall) {
     const functionResponses = [];
     for (const call of packet.toolCall.functionCalls) {
+      if(live!==session||session.cancelled.has(call.id))continue;
       let response;
       try { response = await runTool(session,call); }
       catch (error) { response = {error:error.message}; }
       functionResponses.push({id:call.id,name:call.name,response});
     }
-    session.send({toolResponse:{functionResponses}});
+    if (functionResponses.length)session.send({toolResponse:{functionResponses}});
   }
 }
 
 async function connect(key,model) {
   const audio = new AudioContext({sampleRate:16000});
-  const session = {audio,playing:new Set(),next:0,input:"",output:"",ready:false};
+  const session = {audio,cancelled:new Set(),playing:new Set(),next:0,input:"",output:"",ready:false};
   live = session;
   $("#voice").textContent = "End session";
   statusMessage("Connecting microphone…");
