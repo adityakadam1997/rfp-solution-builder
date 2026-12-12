@@ -24,7 +24,7 @@ if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
         res.writeHead(out.status,Object.fromEntries(out.headers)).end(await out.text());return;
       }
       const path=url.pathname.slice(1)||"index.html";
-      if(path==="demo.html"){res.writeHead(302,{Location:"https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html"}).end();return;}
+      if(path==="demo.html"){res.writeHead(302,{Location:"https://adityakadam1997.github.io/rfp-solution-builder/demo.html"}).end();return;}
       if(!Object.hasOwn(types,path)){res.writeHead(404).end();return;}
       res.writeHead(200,{"content-type":types[path]+";charset=utf-8"}).end(readFileSync(path==="survey.html"?"index.html":path));
     }catch{res.writeHead(500).end();}
