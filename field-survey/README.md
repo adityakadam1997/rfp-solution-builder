@@ -1,6 +1,6 @@
 # RFP Solution Builder | RFP Intelligence Lab
 
-[Open the cloud survey](https://rfp-field-survey.adityakadam600.chatgpt.site/) · [Watch the 101-second manual walkthrough](https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html)
+[Open the Vertex AI setup guide](https://rfp-field-survey.adityakadam600.chatgpt.site/vertex-setup.html) · [Open the cloud survey](https://rfp-field-survey.adityakadam600.chatgpt.site/) · [Watch the 101-second manual walkthrough](https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html)
 
 ## Why our design changed
 
