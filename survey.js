@@ -80,13 +80,32 @@ function refreshLog(){
     }
   }
 }
+async function browserLedger(opts){
+  const {ledgerRequest}=await import('./ledger.mjs');
+  const db={prepare(){return {bind(workspace,revision,payload){
+    const storage="rfp-ledger-"+workspace;
+    const read=()=>JSON.parse(localStorage.getItem(storage)||"[]");
+    return {
+      all:()=>({results:read().map(payload=>({payload}))}),
+      run:()=>{
+        const entries=read();
+        if(entries.length+1!==revision)return {meta:{changes:0}};
+        entries.unshift(payload);
+        localStorage.setItem(storage,JSON.stringify(entries));
+        return {meta:{changes:1}};
+      }
+    };
+  }}}};
+  const action=()=>ledgerRequest(new Request(location.href,opts),db);
+  return navigator.locks?navigator.locks.request("rfp-ledger",action):action();
+}
 async function request(payload){
-  const res=await fetch("/api/ledger",{method:payload?"POST":"GET",cache:"no-store",
+  const res=await browserLedger({method:payload?"POST":"GET",cache:"no-store",
     headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:payload?JSON.stringify(payload):undefined});
   const data=await res.json();
-  if(!res.ok||!Array.isArray(data))throw Error(data.error||"Cloud record unavailable.");
+  if(!res.ok||!Array.isArray(data))throw Error(data.error||"Local record unavailable.");
   rows=data;ready=true;
-  $("#sync").textContent="Cloud synced · v"+rows.length;
+  $("#sync").textContent="Saved locally · v"+rows.length;
 }
 async function init(){
   try {

@@ -88,7 +88,7 @@
     <div class="log"><table><thead><tr><th>Revision</th><th>Check</th><th>Count</th><th>Action</th><th>Order</th><th>Team</th><th>Input</th><th>Time (IST)</th></tr></thead><tbody id="events"></tbody></table><div class="empty">Confirmed observations will appear here.</div></div>
     <p class="note">Each changed observation creates a revision. A passing recheck closes the previous order. Nothing is sent to an external service desk.</p>
   </section>
-  <footer>Fictional tender · Cloud records linked to this browser · <a href="https://github.com/adityakadam1997/rfp-solution-builder/tree/main/field-survey">Source code</a></footer>
+  <footer>Fictional tender · Records saved only in this browser · <a href="https://github.com/adityakadam1997/rfp-solution-builder/tree/main/field-survey">Source code</a></footer>
 </main>
 <dialog id="intake" aria-labelledby="intakeTitle">
 <div class="row"><h2 id="intakeTitle">Upload RFP</h2><button id="dismiss">Close</button></div>
@@ -98,7 +98,7 @@
 <label>Or paste clauses, one per line<textarea id="raw" rows="4" placeholder="4.2 Provide 6 free 10G ports."></textarea></label>
 <div class="row"><button id="example">Try sample RFP</button><button id="rules">Extract text locally</button></div>
 <div id="credentials"><label>Gemini API key for analysis<input type="password" id="analysisKey" autocomplete="off"></label></div>
-<p>Gemini sends the document to Google for analysis and may incur charges. Local rules use text only. Approved excerpts and questions stay in this browser. Confirmed counts and clause numbers go to the survey database.</p>
+<p>Gemini sends the document to Google for analysis and may incur charges. Local rules use text only. Approved excerpts and questions stay in this browser. Confirmed counts and clause numbers stay in this browser.</p>
 <button class="primary" id="analyse">Analyse with Gemini</button>
 </fieldset>
 <p role="status" id="notice"></p>
@@ -109,7 +109,7 @@
 </dialog>
 <dialog id="setup"><form id="connect">
   <h2>Connect Gemini Live</h2>
-  <p>Use a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Gemini API key</a> or a short-lived token. Credentials and audio go directly to Google. Confirmed counts go to the survey database. Charges may apply.</p>
+  <p>Use a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Gemini API key</a> or a short-lived token. Credentials and audio go directly to Google. Confirmed counts stay in this browser. Charges may apply.</p>
   <label for="key">Session credential</label><input id="key" required type="password" autocomplete="off" placeholder="Gemini API key or auth_tokens/…">
   <label for="model">Live model ID</label><input id="model" required pattern="[a-zA-Z0-9._\-]+" value="gemini-4-live" list="liveModels" autocomplete="off">
   <datalist id="liveModels"></datalist>
