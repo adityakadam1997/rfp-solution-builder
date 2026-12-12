@@ -14,7 +14,28 @@ A bid writer can read a requirement for four free ports. Only the person at the 
 4. Open Bid pack. Expect three orders, INR 10,000/month in priced additions and an unpriced power dependency.
 5. Recheck A12 with four ports. The same network order closes. The remaining priced amount is INR 6,400/month. Export the bid and activity CSV files. These sample rates exclude tax.
 
-## Native audio
+## Private Vertex AI test in Google Cloud Shell
+
+This route is separate from the public AI Studio demo. It uses the signed-in Cloud Shell account and the chosen project's Agent Platform API, `aiplatform.googleapis.com`. An authorised user needs model access, quota and an active billing account. Confirm the scope of any promotional credit first. The session may incur Google Cloud charges.
+
+Open a normal Cloud Shell terminal from your own Google Cloud console. Review the scripts, clone the repository and launch the private version, replacing YOUR_PROJECT_ID.
+
+```bash
+folder=$(mktemp -d)
+git clone --depth 1 --branch main https://github.com/adityakadam1997/rfp-solution-builder.git "$folder" &&
+bash "$folder/field-survey/vertex.sh" YOUR_PROJECT_ID
+```
+
+1. Authorize gcloud when prompted. The launcher installs the ws dependency temporarily and uses Node 24 via npx if the installed Node lacks SQLite.
+2. Open Web Preview on port 8080 in a new tab. You should see **Vertex AI · Hands-free inspection**. The private form requires no key.
+3. Select Gemini Live and Check connection. It sends a setup request with the six tools, without the microphone. After it passes, start the microphone, allow access and try the A12 correction described above.
+4. End the session and press Ctrl+C in the terminal when done. Each Live connection has a three-minute limit. Reopening it can incur additional usage.
+
+The relay uses the regional `gemini-3.8-live` model in `asia-south1`. It binds to loopback, checks the preview origin and session nonce, and connects only to the Google regional endpoint. The gcloud access token stays server-side. Microphone audio is forwarded to Google Cloud. Confirmed sample records use SQLite in `~/.rfp-survey-demo/` and remain separate from the public demo. This is a temporary personal preview. Do not expose the relay publicly or use production data.
+
+To run the relay test offline with Node 24 and ws installed, run `node vertex-test.mjs`. It uses a mock local WebSocket endpoint. A passing test does not establish access to a Google Cloud project or promotional credit eligibility.
+
+## Native audio on the public demo
 
 Select Gemini Live and enter a session credential privately. The browser connects directly to Google. A compatible model, quota, microphone access and a secure context are required. Use a short-lived token when available. No shared credential is bundled. API usage can incur charges.
 
