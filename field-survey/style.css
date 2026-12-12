@@ -88,3 +88,51 @@ video {width:100%;border-radius:12px;background:#122c44;max-height:78vh}
   td,th {padding:12px}
 }
 @media(max-width:390px){.logo{display:none}.evidence,.action{padding:16px}#tag{padding:5px}.brand{font-size:15px}}
+
+[hidden]{display:none!important}
+.intro{margin:26px 0 20px}
+h1{font-size:clamp(28px,4vw,39px)}
+.voicebar{padding:16px 22px;background:#103044;color:white;border-radius:15px}
+.voicebar p{margin-top:4px;color:#c4e0ea}
+#voice{background:#80f3ce;color:#103844;min-height:48px;padding-inline:24px;border:none;font-size:16px}
+#voiceStatus{background:white;padding:13px;border-left:4px solid var(--teal);font-size:16px}
+.top{border-bottom:1px solid var(--line);margin:13px 0 20px}
+.top button{color:#51667b;border:0;background:none;border-radius:0;padding:14px 15px 12px;border-bottom:3px solid transparent}
+.top button[aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
+#sync,.note,#legacy{color:#425c70;font-size:14px}
+.racks button{flex:1}
+.impact,.stats{padding:20px 25px;border-radius:15px;background:white;border:1px solid var(--line);margin-top:17px}
+.impact p,.note,li{margin-top:9px;line-height:1.55}
+ul{padding-left:20px;margin:0}
+.stats{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:12px;color:#4e6378;font-size:15px}
+.stats b{display:block;font-size:27px;margin-top:7px;color:#133556}
+#gate{margin:16px 0;font-weight:bold;color:#834510}
+td,th{padding:15px 13px;font-size:14px}
+#bid td:first-child{font-weight:bold}
+#legacy{padding:12px;background:#ffedce;margin-bottom:12px}
+.history{margin-top:16px}
+#receipt .primary{flex:1}
+@media(max-width:760px){
+ .racks{display:grid;grid-template-columns:1fr 1fr}
+ .racks button{font-size:14px;padding:8px}
+ .voicebar{padding:14px}
+ .voicebar p{font-size:14px}
+ #voice{padding:10px 13px;min-width:112px;font-size:15px}
+ .top{flex-wrap:wrap;gap:5px;margin-bottom:12px}
+ .top nav{width:100%;gap:2px}
+ .top button{padding:10px 5px;font-size:14px}
+ #sync{padding:2px 0 6px;font-size:13px}
+ .stats{grid-template-columns:1fr;gap:14px}
+ .stats b{display:inline;float:right;font-size:18px;margin:0}
+ .impact,.stats{padding:16px}
+ .intro{align-items:flex-start}
+ .progress{padding-top:4px}
+ .history button{padding:9px 12px;font-size:14px}
+ .evidence small{white-space:normal}
+ .log table,.log tbody,.log tr{display:block;white-space:normal}
+ .log thead{display:none}
+ .log tr{padding:12px 16px;border-bottom:2px solid var(--line)}
+ .log td{display:flex;justify-content:space-between;gap:12px;text-align:right;padding:7px 0}
+ .log td:before{content:attr(data-label);color:#4a6275;font-weight:400;text-align:left}
+ .log td:last-child{border:none}
+}
