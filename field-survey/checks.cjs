@@ -66,6 +66,30 @@ async function check(){
  await run("request()");
  assert.equal(run("rows.length"),6);
  console.log("PASS   Stale update rejected, second workspace isolated");
+ const outbound=[];
+ const connection={input:"",output:"",pending:null,ready:false,cancelled:new Set(),playing:new Set(),send:p=>outbound.push(p)};
+ context.fixture=connection;
+ run("live=fixture");
+ const packet=payload=>run("receive")(connection,JSON.stringify(payload));
+ const call=async (name,args={})=>{
+   await packet({toolCall:{functionCalls:[{id:"test-"+outbound.length,name,args}]}});
+   return outbound.at(-1).toolResponse.functionResponses[0].response;
+ };
+ const speech=text=>packet({serverContent:{inputTranscription:{text}}});
+ const end=()=>packet({serverContent:{turnComplete:true}});
+ await speech("I see six terabytes");
+ await call("review_count",{rack:"D07",count:6});await end();
+ await speech("Correction. Eight terabytes");
+ await call("review_count",{rack:"D07",count:8});await end();
+ await speech("Don't confirm survey");
+ assert.ok((await call("save_survey")).error);await end();
+ assert.equal(run("rows.length"),6);
+ await speech("Confirm ");await speech("survey.");
+ const answer=await call("save_survey");
+ assert.ok(answer.saved&&answer.closed);
+ assert.equal(run("rows.length"),7);
+ assert.equal(run("bid().open"),0);
+ console.log("PASS   Simulated Live packets, correction, negative phrase and split confirmation");
  console.log("Tool fixtures only. Live speech requires a credential.");
 }
 check().catch(e=>{console.error(e);process.exitCode=1});
