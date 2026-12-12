@@ -1,6 +1,8 @@
 # RFP Solution Builder | RFP Intelligence Lab
 
-[Open the Vertex AI setup guide](https://rfp-field-survey.adityakadam600.chatgpt.site/vertex-setup.html) · [Open the cloud survey](https://rfp-field-survey.adityakadam600.chatgpt.site/) · [Watch the 101-second manual walkthrough](https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html)
+[Open the Vertex AI setup guide](https://adityakadam1997.github.io/rfp-solution-builder/vertex-setup.html) · [Open the prototype](https://adityakadam1997.github.io/rfp-solution-builder/) · [Watch the 101-second manual walkthrough](https://adityakadam1997.github.io/rfp-solution-builder/demo.html)
+
+The [GitHub Pages version](https://github.com/adityakadam1997/rfp-solution-builder/tree/gh-pages) saves observations and work orders in the current browser. The cloud database and private Cloud Shell versions are separate deployments with independent records.
 
 ## Upload RFP
 
