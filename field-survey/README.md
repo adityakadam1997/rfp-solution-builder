@@ -1,23 +1,33 @@
-# RFP Solution Builder — field survey
+# RFP Solution Builder | RFP Intelligence Lab
 
-[Open the prototype](https://rfp-field-survey.adityakadam600.chatgpt.site/) · [91-second manual walkthrough](https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html)
+[Open the cloud survey](https://rfp-field-survey.adityakadam600.chatgpt.site/) · [Watch the 101-second manual walkthrough](https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html)
 
-Build with Google Gemini, PS01. This prototype compares physical observations against two synthetic tender clauses. It creates work orders in browser storage. These are local records. No external ITSM requests are sent.
+## Why our design changed
 
-## Run
-Serve this folder over HTTPS or run `python -m http.server 8080 --bind 127.0.0.1` from this directory and open http://127.0.0.1:8080 in Chrome. No install or credential is required for manual entry. The video is hosted separately.
+A bid writer can read a requirement for four free ports. Only the person at the rack can say whether those ports are free. We kept the traceable BOQ from our original proposal and moved the first decision to the technician. Synthetic tender DC-27 covers a primary private cloud and a recovery site.
 
-## Try it
-1. A12, clause 4.2 requires four free 10G ports. Enter one, review, edit to two, then confirm. The log should contain one Network Operations work order with a shortfall of two.
-2. Reload and repeat the same count. The order ID should be unchanged.
-3. R12, clause 5.1 requires two independent power feeds. Enter two to meet the clause. One feed would create a Facilities order.
-4. Download CSV. Records persist per browser and origin until site data is cleared. The most recent observation is first.
+## Try it in two minutes
 
-## Optional Gemini Live
-Select Gemini Live, enter your own short-lived token or development API key, and choose a supported Live model ID. Allow microphone access. Check project quota and eligible billing before connecting. The browser connects directly to Google's Gemini Developer API and only holds the credential for the session. Never commit credentials. Use short-lived tokens for shared demos.
+1. On A12 enter one, review, edit to two, then confirm. Two missing ports × INR 1,800 = INR 3,600/month.
+2. Save R12 with one power feed. No matched SKU exists. The draft holds that item for Facilities and leaves the rate blank.
+3. Confirm C04 with three hosts and D07 with six usable TB. The two missing TB cost INR 6,400/month.
+4. Open Bid pack. Expect three orders, INR 10,000/month in priced additions and an unpriced power dependency.
+5. Recheck A12 with four ports. The same network order closes. The remaining priced amount is INR 6,400/month. Export the bid and activity CSV files. These sample rates exclude tax.
 
-Ask “What does A12 require?” Say “I found two free ports.” After the readback, say “Confirm survey” in a separate turn. If the transcription is ambiguous, confirmation is blocked. Retry or use the button. The browser sends PCM audio at 16 kHz, plays 24 kHz model audio and executes read_requirement, review_count, cancel_review and save_survey. The save guard checks the pending draft and input transcript.
+## Native audio
 
-Manual flow tested in Chrome. Voice handlers exercised with local fixtures. Authenticated audio, Gemini Enterprise account integration, shared storage and service desk integration are outstanding.
+Select Gemini Live and enter a session credential privately. The browser connects directly to Google. A compatible model, quota, microphone access and a secure context are required. Use a short-lived token when available. No shared credential is bundled. API usage can incur charges.
 
-[Google Live API WebSockets guide](https://ai.google.dev/gemini-api/docs/live-api/get-started-websocket)
+Ask “What does A12 require?” Say “I found one free port.” Correct it to two, wait for the readback, then say “Confirm survey.” Ask “What is next?” and “What is the bid impact?” To discard a pending change say “Cancel review.”
+
+The microphone worklet produces 16 kHz PCM. Gemini generates native audio. The client uses the input transcript only to gate the exact save phrase on a later turn. Six functions read a requirement, review a count, save, cancel, find the next check and compute bid impact. A manual form uses the same write path. Connected speech verification is pending.
+
+## Run locally
+
+Use Node.js 24 from this directory. Run `node local.mjs`, then open http://127.0.0.1:8080. The local adapter uses demo.sqlite. The demo link opens the hosted recording. To run the repeatable test, run `npm install --no-save --package-lock=false linkedom@0.18.15` then `node checks.cjs`. The tests use a temporary in-memory database and require no API key.
+
+## Implementation and limits
+
+The hosted version uses a Worker route and D1. The route passes GET and POST requests to ledgerRequest in ledger.mjs. The local server uses the same handler with SQLite. The server validates the count, checks the last observed revision and persists the finding and work order in one row. A composite primary key prevents concurrent writers from silently replacing a revision. Repeating a count preserves the order. Passing a recheck closes the order. The bid matrix reads the newest revision per rack.
+
+The anonymous workspace is identified by a random browser-held capability. The database stores its hash. Clearing site data loses access. This is a synthetic demo, with up to 200 revisions per workspace. Use sample data only. No customer document ingestion, external ITSM dispatch, production identity, commercial approval, Gemini Enterprise deployment or actual cloud provisioning is included.
