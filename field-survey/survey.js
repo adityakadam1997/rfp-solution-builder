@@ -1,13 +1,22 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
-const racks = {
+const catalog = {
   A12:{clause:"4.2",title:"10G network ports",unit:"free 10G ports",required:4,max:48,owner:"Network Operations",sku:"NET-10G",rate:1800,ask:"Can the additional 10G ports be delivered before commissioning?"},
   R12:{clause:"5.1",title:"Power redundancy",unit:"independent power feeds",required:2,max:2,owner:"Facilities",sku:null,rate:null,ask:"Can Facilities verify an independent second path and supply a validated rate?"},
   C04:{clause:"6.1",title:"Private cloud cluster",unit:"available compute hosts",required:3,max:16,owner:"Cloud Platform",sku:"HOST-32",rate:42000,ask:"When can the remaining 32-core hosts join the primary cluster?"},
   D07:{clause:"7.3",title:"DR storage",unit:"TB of usable DR storage",required:8,max:64,owner:"Storage Operations",sku:"DR-TB",rate:3200,ask:"Can the recovery site reserve the additional usable TB before replication?"}
 };
+const active=JSON.parse(localStorage.getItem("rfp:"+location.hash.slice(1))||"null");
+const racks=active?Object.fromEntries(active.items.map(i=>[i.rack,{...catalog[i.rack],clause:i.clause,required:i.required,ask:i.question}])):catalog;
+const storageName=active?"ledger:"+active.id:"dc27-v2";
 const ids=Object.keys(racks);
-let selected="A12", draft=null, rows=[], ready=false, key;
+if(active){
+  $(".intro small").textContent="RFP INTELLIGENCE LAB / "+active.name;
+  $("progress").max=ids.length;
+  document.querySelectorAll("[data-rack]").forEach(b=>b.hidden=!ids.includes(b.dataset.rack));
+  $("#setup p:last-of-type").textContent="Ask what rack "+ids[0]+" requires. Report your count, wait for the readback and say Confirm survey.";
+}
+let selected=ids[0], draft=null, rows=[], ready=false, key;
 const latest=rack=>rows.find(r=>r.rack===rack);
 const money=n=>"₹"+n.toLocaleString("en-IN");
 const source=rack=>{
@@ -44,7 +53,7 @@ function cells(id,values,type){
 }
 function refreshLog(){
   const {items,subtotal,open,unchecked,unmapped}=bid();
-  $("#progress").textContent=(ids.length-unchecked)+" of 4 checked";
+  $("#progress").textContent=(ids.length-unchecked)+" of "+ids.length+" checked";
   $("progress").value=ids.length-unchecked;
   $("#events").replaceChildren();
   for(const r of rows){
@@ -58,8 +67,8 @@ function refreshLog(){
   $("#open").textContent=open;
   $("#mrc").textContent=items.some(v=>v.cost!==null)?money(subtotal):"—";
   $("#arc").textContent=items.some(v=>v.cost!==null)?money(subtotal*12):"—";
-  $("#gate").textContent=unchecked||open?"Hold for review · "+unchecked+" unchecked · "+open+(open===1?" shortfall · ":" shortfalls · ")+unmapped+" unpriced":"All four checks passed. Awaiting architect review.";
-  $("#design").textContent="Proposed baseline for DC-27: three 32-core hosts at the primary site, four free 10G ports, two independent power feeds and 8 TB usable at the recovery site. "+(open||unchecked?"Capacity is still conditional.":"Field counts support the baseline.");
+  $("#gate").textContent=unchecked||open?"Hold for review · "+unchecked+" unchecked · "+open+(open===1?" shortfall · ":" shortfalls · ")+unmapped+" unpriced":"All selected checks passed. Awaiting architect review.";
+  $("#design").textContent=active?"Reviewed scope · "+items.map(i=>i.required+" "+i.unit+" (§"+i.clause+")").join(" · "):"Proposed baseline for DC-27: three 32-core hosts at the primary site, four free 10G ports, two independent power feeds and 8 TB usable at the recovery site. "+(open||unchecked?"Capacity is still conditional.":"Field counts support the baseline.");
   for(const v of items){
     const r=v.row;
     cells("matrix",[v.rack+" §"+v.clause,(r?.count??"—")+" / "+v.required,v.status,r?.order||"—",v.sku||"Unmapped",r?.gap??"—",
@@ -81,10 +90,10 @@ async function request(payload){
 }
 async function init(){
   try {
-    key=localStorage.getItem("dc27-v2");
+    key=localStorage.getItem(storageName);
     if(!key){
       key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
-      localStorage.setItem("dc27-v2",key);
+      localStorage.setItem(storageName,key);
     }
     if(localStorage.getItem("rfp-survey-v1")){
       $("#legacy").hidden=false;
@@ -93,7 +102,7 @@ async function init(){
       btn.onclick=()=>download("original",["at","rack","count","order"],JSON.parse(localStorage.getItem("rfp-survey-v1")).map(r=>[r.at,r.rack,r.count,r.order]));
       $("#legacy").append(btn);
     }
-    await request();refreshLog();selectRack("A12");
+    await request();refreshLog();selectRack(ids[0]);
   } catch(e){
     $("#sync").textContent="Offline";
     $("#error").textContent="Could not open the survey. Allow site storage and reload to reconnect.";
@@ -167,7 +176,7 @@ async function confirmSurvey(){
   $("#save").disabled=true;
   try{
     const {rack,count,channel,previous}=proposal;
-    await request({rack,count,channel,previous});
+    await request({rack,count,channel,previous,...(active?{target:proposal.required,section:proposal.clause}:{})});
     const row=latest(rack);
     if(draft===proposal)selectRack(rack);
     refreshLog();
@@ -182,15 +191,15 @@ $("#next").onclick=()=>{
 function download(name,columns,values){
   const line=arr=>arr.map(v=>{
     let s=String(v??"");
-    if(/^[=+@-]/.test(s))s="'"+s;
+    if(/^\s*[=+@-]/.test(s))s="'"+s;
     return '"'+s.replaceAll('"','""')+'"';
   }).join(",");
   const file=new Blob(["\uFEFF"+[columns,...values].map(line).join("\r\n")],{type:"text/csv;charset=utf-8"});
   const link=document.createElement("a");link.href=URL.createObjectURL(file);
-  link.download="DC-27-"+name+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  link.download=(active?"RFP-"+active.id.slice(0,5)+"-":"DC-27-")+name+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
 }
 $("#boq").onclick=()=>download("bid-draft",["Tender","Catalogue","Clause","Requirement","Required","Observed","Status","Owner","Order","SKU","Add qty","Monthly INR per unit","MRC INR","ARC INR","Action","Revision","Approval"],
-  bid().items.map(v=>["DC-27","DEMO v1.0",v.clause,v.text,v.required,v.row?.count,v.status,v.owner,v.row?.order,v.sku,v.row?.gap,v.rate,v.cost,v.cost===null?null:v.cost*12,!v.row?"Inspect on site":v.row.gap?v.ask:"Review",v.row?.revision,"Internal draft"]));
+  bid().items.map(v=>[active?.name||"DC-27","DEMO v1.0",v.clause,v.text,v.required,v.row?.count,v.status,v.owner,v.row?.order,v.sku,v.row?.gap,v.rate,v.cost,v.cost===null?null:v.cost*12,!v.row?"Inspect on site":v.row.gap?v.ask:"Review",v.row?.revision,"Internal draft"]));
 $("#export").onclick=()=>{
   const columns=["at","revision","rack","clause","required","count","gap","action","order","closed","owner","channel"];
   download("history",columns,rows.map(r=>columns.map(k=>r[k])));
@@ -218,4 +227,4 @@ $("#edit").onclick = () => {
 $("#again").onclick = () => selectRack(selected,true);
 $("#save").onclick = () => confirmSurvey().catch(error => $("#error").textContent = error.message);
 
-showTab("field");refreshLog();selectRack("A12");init();
+showTab("field");refreshLog();selectRack(ids[0]);init();

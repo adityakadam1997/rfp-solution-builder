@@ -11,7 +11,7 @@ const actions = [
   {name:"cancel_review",description:"Discard the pending observation."}
 ];
 
-const instruction = `You assist a hands-busy data centre technician with synthetic RFP DC-27.
+const instruction = `You assist a hands-busy data centre technician with a synthetic RFP. Only these checks are active: ${ids.join(", ")}.
 Use A12 for network, R12 for power, C04 for compute and D07 for usable recovery storage. Use next_check when asked what is next. Use bid_impact for the bid summary. All prices are synthetic INR, excluding unpriced items. Use read_requirement before quoting a requirement.
 Mention its clause. Never invent observations, availability, pricing or ticket IDs.
 When the user states an observed count, call review_count. If ambiguous, ask.
@@ -63,7 +63,7 @@ async function runTool(session,call) {
     case "read_requirement":
       if (!Object.hasOwn(racks,args.rack)) throw Error("Rack outside this RFP.");
       if (!draft) selectRack(args.rack);
-      return {...source(args.rack),lastCount:latest(args.rack)?.count ?? null};
+      const {ask,...requirement}=source(args.rack);return {...requirement,lastCount:latest(args.rack)?.count ?? null};
     case "review_count": {
       const review = propose(args.rack,args.count,"Gemini Live");
       session.pending = draft;

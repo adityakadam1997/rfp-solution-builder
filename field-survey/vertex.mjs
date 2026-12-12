@@ -1,4 +1,5 @@
 // Private Cloud Shell Web Preview only. Do not expose as a public service.
+import {model as analysisModel,extraction} from "./extract.mjs";
 import {createRequire} from "node:module";
 import {createServer} from "node:http";
 import {randomBytes} from "node:crypto";
@@ -59,6 +60,9 @@ export function createDemo({project,db,origins,connect=googleSocket}){
     ["/",["text/html",render(project,nonce)]],
     ["/survey.html",["text/html",render(project,nonce)]],
     ["/vertex-setup.html",["text/html",read("vertex-setup.html")]],
+    ["/extract.mjs",["text/javascript",read("extract.mjs")]],
+    ["/intake.js",["text/javascript",read("intake.js")]],
+    ["/demo.html",["text/html",read("demo.html").replace('src="walkthrough.mp4"','src="https://rfp-field-survey.adityakadam600.chatgpt.site/walkthrough.mp4"')]],
     ["/style.css",["text/css",read("style.css")]],
     ["/mic.js",["text/javascript",read("mic.js")]],
     ["/voice.js",["text/javascript",read("voice.js")]],
@@ -72,6 +76,21 @@ export function createDemo({project,db,origins,connect=googleSocket}){
     try{
       const path=new URL(req.url,"http://localhost").pathname;
       if(req.headers["sec-fetch-site"]==="cross-site"&&req.headers["sec-fetch-mode"]!=="navigate")return res.writeHead(403).end();
+      if(path==="/api/extract"){
+        if(req.method!=="POST"||req.headers["x-session"]!==nonce||!origins.includes(req.headers.origin))return res.writeHead(403).end();
+        let raw="";
+        req.setEncoding("utf8");
+        for await(const chunk of req){raw+=chunk;if(raw.length>5500000)return res.writeHead(413).end();}
+        const file=JSON.parse(raw);
+        if(!(typeof file.pdf==="string"&&file.pdf.startsWith("JVBER")&&/^[A-Za-z0-9+/=]+$/.test(file.pdf))&&
+          !(typeof file.text==="string"&&!file.pdf&&file.text.length<=50000))return res.writeHead(400).end();
+        const {stdout}=await execute("gcloud",["auth","print-access-token","--quiet"],{timeout:10000});
+        const response=await fetch("https://aiplatform.googleapis.com/v1/projects/"+project+"/locations/global/publishers/google/models/"+analysisModel+":generateContent",{
+          method:"POST",redirect:"error",headers:{Authorization:"Bearer "+stdout.trim(),"Content-Type":"application/json"},
+          body:JSON.stringify(extraction(file)),signal:AbortSignal.timeout(85000)});
+        if(!response.ok)return res.writeHead(response.status).end();
+        return res.writeHead(200,{"Content-Type":"application/json"}).end(await response.text());
+      }
       if(path==="/api/ledger"){
         let body="";
         for await(const chunk of req){body+=chunk;if(body.length>1024)return res.writeHead(413).end();}
@@ -79,7 +98,6 @@ export function createDemo({project,db,origins,connect=googleSocket}){
         const response=await ledgerRequest(new Request("http://localhost/api/ledger",{method:req.method,headers,body:body||undefined}),db);
         res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text());return;
       }
-      if(path==="/demo.html")return res.writeHead(302,{Location:"/vertex-setup.html"}).end();
       if(!files.has(path))return res.writeHead(404).end();
       const [type,data]=files.get(path);
       res.writeHead(200,{"Content-Type":type+"; charset=utf-8"}).end(data);
@@ -146,12 +164,12 @@ export function createDemo({project,db,origins,connect=googleSocket}){
   return server;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  const project=process.argv[2],port=8080;
+  const project=process.argv[2],port=Number(process.env.RFP_PORT||8080);
   const origin=process.env.WEB_HOST?"https://"+port+"-"+process.env.WEB_HOST:"http://127.0.0.1:"+port;
   const dir=join(homedir(),".rfp-survey-demo");
   mkdirSync(dir,{recursive:true,mode:0o700});
   const db=openDemo(join(dir,"survey.sqlite"));
-  const server=createDemo({project,db,origins:[origin,"http://localhost:8080","http://127.0.0.1:8080"]});
+  const server=createDemo({project,db,origins:[origin,"http://localhost:"+port,"http://127.0.0.1:"+port]});
   server.listen(port,"127.0.0.1",()=>{
     console.log("Private preview ready. Open "+origin);
     console.log("Choose Gemini Live, then Check connection. Use only sample data. Ctrl+C stops the server.");

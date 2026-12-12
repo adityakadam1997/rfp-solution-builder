@@ -7,9 +7,26 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>Field Survey • RFP Solution Builder</title>
 <link rel="stylesheet" href="style.css?v=4">
-<script src="survey.js" defer></script>
-<script src="voice.js?v=5" defer></script>
-</head>
+<script src="survey.js?v=7" defer></script>
+<script src="voice.js?v=7" defer></script>
+<script defer src="intake.js"></script>
+<style>
+#tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+#tools select{font:inherit;max-width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:white;color:inherit}
+#tools a{margin-left:auto}
+#intake{width:min(720px,96%);max-height:92dvh;padding:24px}
+#intake fieldset{border:0;padding:0;margin:0;min-width:0}
+#intake label{display:block;font-size:15px;font-weight:600;margin:12px 0 6px}
+#intake input,#intake textarea{display:block;width:100%;margin:6px 0;padding:10px;background:white;border:1px solid #b7cbd2;border-radius:8px;font:400 16px/1.4 Arial;color:inherit}
+#intake input[type=checkbox]{width:22px;accent-color:var(--teal)}
+#intake p,#savedQuestions{font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+#intake .row{flex-wrap:wrap;gap:8px}
+#found section,#savedQuestions{background:#f2f8f8;border:1px solid var(--line);padding:16px;margin:14px 0;border-radius:12px}
+.fields{display:grid;grid-template-columns:auto 1fr 1fr;gap:12px}
+#notice{color:var(--teal);font-weight:600}
+.meter{flex-wrap:wrap}
+@media(max-width:560px){#intake{padding:14px}#tools a{margin:0}#tools select{width:100%}.fields{grid-template-columns:1fr 1fr}.fields label:first-child{grid-column:span 2}}
+</style></head>
 <body>
 <header><div class="wrap row">
   <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>RFP Solution Builder</div>
@@ -18,6 +35,7 @@
 <main class="wrap">
   <div class="row intro"><div><small>RFP INTELLIGENCE LAB &nbsp; / &nbsp; DC-27</small><h1>Private cloud readiness</h1></div>
   <div class="progress"><b id="progress"></b><progress max="4" value="0"></progress></div></div>
+  <div id="tools"><button class="primary" id="openRfp">Upload RFP</button><select id="tenders" aria-label="Active tender"><option value="">DC-27 · Sample survey</option></select><a href="demo.html">Watch demo</a></div>
   <div class="row voicebar"><div><b>Hands-free inspection</b><p id="hint">Ask “What does rack A12 require?”</p></div><button id="voice"><span class="mic" aria-hidden="true">ı▎ı▏ı</span> Gemini Live</button></div>
   <div id="voiceStatus" role="status" hidden></div>
   <div id="error" role="alert"></div>
@@ -57,6 +75,7 @@
   <div class="impact"><small>IMPACT ON THE BID</small><p id="impact"></p></div>
   </section>
   <section id="bid" hidden>
+    <section id="savedQuestions" hidden><div class="row"><h3>Pre-bid clarifications</h3><button id="savedCsv">Export CSV</button></div><ul id="savedList"></ul></section>
     <div class="row history"><h3>Compliance &amp; draft BOQ</h3><button id="boq">Export bid CSV</button></div>
     <div class="stats"><div>Open work orders<b id="open"></b></div><div>Priced additions per month<b id="mrc"></b></div><div>Priced additions per year<b id="arc"></b></div></div>
     <p id="gate"></p>
@@ -71,6 +90,23 @@
   </section>
   <footer>Fictional tender · Cloud records linked to this browser · <a href="https://github.com/adityakadam1997/rfp-solution-builder/tree/main/field-survey">Source code</a></footer>
 </main>
+<dialog id="intake" aria-labelledby="intakeTitle">
+<div class="row"><h2 id="intakeTitle">Upload RFP</h2><button id="dismiss">Close</button></div>
+<p>Use fictional tenders only. Review one target each for 10G ports, power feeds, compute hosts and usable DR storage. Other requirements need separate review.</p>
+<fieldset id="inputs">
+<label>Choose PDF, TXT, MD or CSV · up to 4 MB<input id="doc" type="file" accept=".pdf,.txt,.md,.csv"></label>
+<label>Or paste clauses, one per line<textarea id="raw" rows="4" placeholder="4.2 Provide 6 free 10G ports."></textarea></label>
+<div class="row"><button id="example">Try sample RFP</button><button id="rules">Extract text locally</button></div>
+<div id="credentials"><label>Gemini API key for analysis<input type="password" id="analysisKey" autocomplete="off"></label></div>
+<p>Gemini sends the document to Google for analysis and may incur charges. Local rules use text only. Approved excerpts and questions stay in this browser. Confirmed counts and clause numbers go to the survey database.</p>
+<button class="primary" id="analyse">Analyse with Gemini</button>
+</fieldset>
+<p role="status" id="notice"></p>
+<div id="reviewRfp" hidden><h3>Review requirements and pre-bid questions</h3><div id="found"></div>
+<label>Additional questions, one per line<textarea rows="3" id="extra"></textarea></label>
+<p>Inspection codes are internal. Pricing uses the sample catalogue. Starting a survey creates a separate record and closes the current workspace.</p>
+<div class="row"><button id="preCsv">Export questions CSV</button><button class="primary" id="approve">Approve &amp; start survey</button></div></div>
+</dialog>
 <dialog id="setup"><form id="connect">
   <h2>Connect Gemini Live</h2>
   <p>Use a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Gemini API key</a> or a short-lived token. Credentials and audio go directly to Google. Confirmed counts go to the survey database. Charges may apply.</p>

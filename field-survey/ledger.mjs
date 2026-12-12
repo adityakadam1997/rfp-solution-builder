@@ -18,11 +18,14 @@ export async function ledgerRequest(req,db) {
   const body=await req.json().catch(()=>null);
   if(!body || !Object.hasOwn(rules,body.rack) || typeof body.rack!=="string")return json({error:"Unknown check."},400);
   const {rack,count,previous,channel}=body;
-  const [required,max,team,clause]=rules[rack];
+  const [base,max,team,ref]=rules[rack];
+  const required=body.target??base,clause=body.section??ref;
+  if(!Number.isInteger(required)||required<1||required>max||typeof clause!=="string"||clause.length>24||!/^\d+(?:\.\d+)*$/.test(clause))return json({error:"Invalid requirement."},400);
   if(!Number.isInteger(count)||count<0||count>max||!["Manual","Gemini Live"].includes(channel))
     return json({error:"Invalid count or input method."},400);
   const rows=await list(), prior=rows.find(r=>r.rack===rack);
   if((prior?.id??null)!==(previous??null))return json({error:"This check changed since review. Refresh and review again."},409);
+  if(prior&&(prior.required!==required||prior.clause!==clause))return json({error:"Start a new survey for a changed baseline."},409);
   if(prior?.count===count)return json(rows);
   if(rows.length>=200)return json({error:"This demonstration has reached 200 revisions."},409);
   const id=crypto.randomUUID(),gap=Math.max(0,required-count);

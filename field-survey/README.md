@@ -2,6 +2,12 @@
 
 [Open the Vertex AI setup guide](https://rfp-field-survey.adityakadam600.chatgpt.site/vertex-setup.html) · [Open the cloud survey](https://rfp-field-survey.adityakadam600.chatgpt.site/) · [Watch the 101-second manual walkthrough](https://rfp-field-survey.adityakadam600.chatgpt.site/demo.html)
 
+## Upload RFP
+
+Choose Upload RFP and Try sample RFP to review DC-28. Alternatively paste numbered lines like "4.2 Provide 6 free 10G ports." Local extraction recognises simple text patterns without AI. For a synthetic PDF (4 MB maximum) or text (50,000 characters maximum), choose Analyse with Gemini. The public edition uses a user-supplied Gemini API key for this request. The private edition uses Cloud Shell credentials and the global Vertex AI endpoint for Gemini 3.5 Flash. Google usage may incur charges. Use fictional data only.
+
+Review quantities, source excerpts and draft questions. Export questions as CSV. Approve a checklist to start an isolated survey. Select the tender from the dropdown in the same browser to reopen it. Approved text is stored in browser storage, while counts and numeric clause references go to the ledger. Only one target per category is supported (10G ports, independent feeds, physical hosts, usable DR TB). Confirm extracted text against the source. These sample checks and rates cannot establish whole-tender compliance. The original walkthrough covers DC-27. Live Google access and model responses remain unverified.
+
 ## Why our design changed
 
 A bid writer can read a requirement for four free ports. Only the person at the rack can say whether those ports are free. We kept the traceable BOQ from our original proposal and moved the first decision to the technician. Synthetic tender DC-27 covers a primary private cloud and a recovery site.

@@ -13,7 +13,7 @@ export function openDemo(file=":memory:"){
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
   const db=openDemo("demo.sqlite");
-  const types={"survey.html":"text/html","index.html":"text/html","style.css":"text/css","survey.js":"text/javascript","voice.js":"text/javascript","mic.js":"text/javascript","demo.html":"text/html"};
+  const types={"vertex-setup.html":"text/html","intake.js":"text/javascript","extract.mjs":"text/javascript","survey.html":"text/html","index.html":"text/html","style.css":"text/css","survey.js":"text/javascript","voice.js":"text/javascript","mic.js":"text/javascript","demo.html":"text/html"};
   createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,"http://localhost:8080");
